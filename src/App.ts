@@ -1,0 +1,124 @@
+/* Programming 14
+ * CSCI 4611, Fall 2026, University of Minnesota
+ * Instructor: Evan Suma Rosenberg <suma@umn.edu>
+ * License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+ */ 
+
+import * as gfx from 'gophergfx'
+import { GUI } from 'dat.gui'
+
+export class App extends gfx.GfxApp
+{
+    public boundingVolumeMode: string;
+    public raycastMode: string;
+
+    private cameraControls: gfx.FirstPersonControls;
+    private pickMesh: gfx.Mesh3;
+
+    // --- Create the App class ---
+    constructor()
+    {
+        // initialize the base class gfx.GfxApp
+        super();
+
+        this.cameraControls = new gfx.FirstPersonControls(this.camera); 
+        
+        this.pickMesh = gfx.MeshLoader.loadOBJ('./bunny.obj');
+
+        this.boundingVolumeMode = 'None';
+        this.raycastMode = 'Box';
+    }
+
+
+    // --- Initialize the graphics scene ---
+    createScene(): void 
+    {
+        // Setup camera
+        this.camera.setPerspectiveCamera(60, 1920/1080, .1, 750);
+        this.camera.position.set(0, 1.25, 0);
+
+        // Configure camera controls
+        this.cameraControls.mouseButton = 2;
+        this.cameraControls.translationSpeed = 2;
+
+        // Create the scene lighting
+        const sceneLight = new gfx.PointLight();
+        sceneLight.ambientIntensity.set(0.15, 0.15, 0.15);
+        sceneLight.diffuseIntensity.set(1, 1, 1);
+        sceneLight.specularIntensity.set(1, 1, 1);
+        sceneLight.position.set(0, 5, 5);
+        this.scene.add(sceneLight);
+
+        // Create the skybox material
+        const skyboxMaterial = new gfx.UnlitMaterial();
+        skyboxMaterial.color.set(0.749, 0.918, 0.988);
+        skyboxMaterial.side = gfx.Side.BACK;
+
+        // Add the skybox to the scene
+        const skybox = gfx.Geometry3Factory.createBox(500, 500, 500);
+        skybox.material = skyboxMaterial;
+        this.scene.add(skybox);
+
+        // Create the ground material
+        const groundMaterial = new gfx.PhongMaterial();
+        groundMaterial.diffuseColor.set(0.247, 0.608, 0.043);
+
+        // Add the ground mesh to the scene
+        const ground = gfx.Geometry3Factory.createBox(500, 10, 500);
+        ground.position.set(0, -5, 0);
+        ground.material = groundMaterial;
+        this.scene.add(ground);
+
+        const pickMeshMaterial = new gfx.PhongMaterial();
+        pickMeshMaterial.diffuseColor.set(0.0, 0.502, 0.502);
+        pickMeshMaterial.specularColor.set(0, 0, 0);
+        this.pickMesh.material = pickMeshMaterial;
+
+        this.pickMesh.position.set(0, 1.1, -3.5);
+        this.pickMesh.rotation.setRotationY(Math.PI/4);
+        this.pickMesh.scale.set(2, 2, 2);
+        this.scene.add(this.pickMesh);
+
+        this.createGUI();
+    }
+
+
+    private createGUI(): void
+    {
+        // Create the GUI
+        const gui = new GUI();
+        gui.width = 200;
+
+        const boundingVolumeController = gui.add(this, 'boundingVolumeMode', [
+            'None',
+            'Box',
+            'Sphere'
+        ]);
+        boundingVolumeController.name('Bounds');
+        boundingVolumeController.onChange(()=>{
+            // to be added: event handler code
+        });
+
+        const raycastController = gui.add(this, 'raycastMode', [
+            'Box',
+            'Sphere',
+            'Mesh'
+        ]);
+        raycastController.name('Raycast');
+    }
+
+
+    // --- Update is called once each frame by the main graphics loop ---
+    update(deltaTime: number): void 
+    {
+        this.cameraControls.update(deltaTime);
+    }
+
+
+    onMouseDown(event: MouseEvent): void 
+    {
+        // Exit the event handler if we did not click the left mouse button
+        if(event.button != 0)
+            return;
+    }
+}

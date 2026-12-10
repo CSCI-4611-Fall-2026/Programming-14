@@ -35,7 +35,7 @@ export class App extends gfx.GfxApp
         this.boundsMaterial = new gfx.BoundingVolumeMaterial();
 
         this.pickRayLine = gfx.Geometry3Factory.createBox(1, 1, 1);
-        this.pickRayMarker = gfx.Geometry3Factory.createSphere(0.2, 2);
+        this.pickRayMarker = gfx.Geometry3Factory.createSphere(0.05, 2);
 
         this.boundingVolumeMode = 'None';
         this.raycastMode = 'Box';
@@ -159,5 +159,57 @@ export class App extends gfx.GfxApp
         // Exit the event handler if we did not click the left mouse button
         if(event.button != 0)
             return;
+
+        const deviceCoords = this.getNormalizedDeviceCoordinates(event.x, event.y);
+    
+        const ray = new gfx.Ray3();
+        ray.setPickRay(deviceCoords, this.camera);
+
+        let intersection: gfx.Vector3 | null;
+        if(this.raycastMode == 'Box')
+            intersection = ray.intersectsOrientedBoundingBox(this.pickMesh);
+        else if(this.raycastMode == 'Sphere')
+            intersection = ray.intersectsOrientedBoundingSphere(this.pickMesh);
+        else
+            intersection = ray.intersectsMesh3(this.pickMesh);
+
+        if(intersection)
+        {
+            this.pickRayMarker.position.copy(intersection);
+            this.pickRayMarker.visible = true;
+
+            const pickRayLineOrigin = this.camera.position.clone();
+            pickRayLineOrigin.y -= 0.05;
+            const distance = pickRayLineOrigin.distanceTo(intersection);
+
+            const S = gfx.Matrix4.makeScale(new gfx.Vector3(0.005, 0.005, distance));
+            const R = gfx.Matrix4.lookAt(pickRayLineOrigin, intersection, gfx.Vector3.UP);
+            const T = gfx.Matrix4.makeTranslation(new gfx.Vector3(0, 0, -distance/2));
+            const M = gfx.Matrix4.multiplyAll(R, T, S);
+            this.pickRayLine.setLocalToParentMatrix(M, false);
+
+            this.pickRayLine.visible = true;
+            return;
+        }
+
+        const groundPlane = new gfx.Plane3(gfx.Vector3.ZERO, gfx.Vector3.UP);
+        const groundIntersection = ray.intersectsPlane(groundPlane);
+        if(groundIntersection)
+        {
+            this.pickRayMarker.position.copy(groundIntersection);
+            this.pickRayMarker.visible = true;
+
+            const pickRayLineOrigin = this.camera.position.clone();
+            pickRayLineOrigin.y -= 0.05;
+            const distance = pickRayLineOrigin.distanceTo(groundIntersection);
+
+            const S = gfx.Matrix4.makeScale(new gfx.Vector3(0.005, 0.005, distance));
+            const R = gfx.Matrix4.lookAt(pickRayLineOrigin, groundIntersection, gfx.Vector3.UP);
+            const T = gfx.Matrix4.makeTranslation(new gfx.Vector3(0, 0, -distance/2));
+            const M = gfx.Matrix4.multiplyAll(R, T, S);
+            this.pickRayLine.setLocalToParentMatrix(M, false);
+
+            this.pickRayLine.visible = true;
+        }
     }
 }

@@ -15,6 +15,12 @@ export class App extends gfx.GfxApp
     private cameraControls: gfx.FirstPersonControls;
     private pickMesh: gfx.Mesh3;
 
+    private boundsMesh: gfx.Mesh3;
+    private boundsMaterial: gfx.BoundingVolumeMaterial;
+
+    private pickRayLine: gfx.Mesh3;
+    private pickRayMarker: gfx.Mesh3;
+
     // --- Create the App class ---
     constructor()
     {
@@ -24,6 +30,12 @@ export class App extends gfx.GfxApp
         this.cameraControls = new gfx.FirstPersonControls(this.camera); 
         
         this.pickMesh = gfx.MeshLoader.loadOBJ('./bunny.obj');
+
+        this.boundsMesh = this.pickMesh.createInstance();
+        this.boundsMaterial = new gfx.BoundingVolumeMaterial();
+
+        this.pickRayLine = gfx.Geometry3Factory.createBox(1, 1, 1);
+        this.pickRayMarker = gfx.Geometry3Factory.createSphere(0.2, 2);
 
         this.boundingVolumeMode = 'None';
         this.raycastMode = 'Box';
@@ -79,6 +91,20 @@ export class App extends gfx.GfxApp
         this.pickMesh.scale.set(2, 2, 2);
         this.scene.add(this.pickMesh);
 
+        this.boundsMesh.material = this.boundsMaterial;
+        this.boundsMesh.visible = false;
+        this.pickMesh.add(this.boundsMesh);
+
+        this.pickRayLine.material = new gfx.UnlitMaterial();
+        this.pickRayLine.material.setColor(new gfx.Color(1, 0, 1));
+        this.pickRayLine.visible = false;
+        this.scene.add(this.pickRayLine);
+
+        this.pickRayMarker.material = new gfx.PhongMaterial();
+        this.pickRayMarker.material.setColor(new gfx.Color(1, 0, 0));
+        this.pickRayMarker.visible = false;
+        this.scene.add(this.pickRayMarker);
+
         this.createGUI();
     }
 
@@ -96,7 +122,20 @@ export class App extends gfx.GfxApp
         ]);
         boundingVolumeController.name('Bounds');
         boundingVolumeController.onChange(()=>{
-            // to be added: event handler code
+            if(this.boundingVolumeMode == 'Box')
+            {
+                this.boundsMaterial.mode = gfx.BoundingVolumeMode.ORIENTED_BOUNDING_BOX;
+                this.boundsMesh.visible = true;
+            }
+            else if(this.boundingVolumeMode == 'Sphere')
+            {
+                this.boundsMaterial.mode = gfx.BoundingVolumeMode.BOUNDING_SPHERE;
+                this.boundsMesh.visible = true;
+            }
+            else
+            {
+                this.boundsMesh.visible = false;
+            }
         });
 
         const raycastController = gui.add(this, 'raycastMode', [
